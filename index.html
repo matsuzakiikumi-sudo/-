@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>わんこダッシュ！おうちへ帰ろう</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    overflow:hidden;
+    font-family:"Arial Rounded MT Bold", sans-serif;
+    background:#ffdff2;
+}
+
+#game{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    overflow:hidden;
+    background:
+    linear-gradient(#9fe8ff 70%, #98e890 70%);
+}
+
+/* 雲 */
+.cloud{
+    position:absolute;
+    font-size:70px;
+    opacity:0.9;
+    animation:float 20s linear infinite;
+}
+
+@keyframes float{
+    from{transform:translateX(-200px);}
+    to{transform:translateX(120vw);}
+}
+
+/* 犬 */
+#dog{
+    position:absolute;
+    font-size:80px;
+    left:50px;
+    top:320px;
+    z-index:10;
+    transition:0.08s;
+    filter:drop-shadow(0 6px 5px rgba(0,0,0,0.2));
+}
+
+/* 家 */
+#house{
+    position:absolute;
+    font-size:120px;
+    right:60px;
+    bottom:110px;
+}
+
+/* アイテム */
+.bone{
+    position:absolute;
+    font-size:50px;
+    animation:bounce 1s infinite alternate;
+}
+
+.enemy{
+    position:absolute;
+    font-size:60px;
+    animation:shake 0.4s infinite alternate;
+}
+
+@keyframes bounce{
+    from{transform:translateY(0);}
+    to{transform:translateY(-12px);}
+}
+
+@keyframes shake{
+    from{transform:rotate(-8deg);}
+    to{transform:rotate(8deg);}
+}
+
+/* UI */
+#ui{
+    position:absolute;
+    top:15px;
+    left:15px;
+    background:rgba(255,255,255,0.85);
+    backdrop-filter:blur(5px);
+    padding:15px 22px;
+    border-radius:25px;
+    font-size:24px;
+    z-index:50;
+    box-shadow:0 8px 20px rgba(0,0,0,0.15);
+    line-height:1.6;
+}
+
+/* タイトル */
+#start{
+    position:absolute;
+    width:100%;
+    height:100%;
+    background:rgba(255,192,203,0.45);
+    backdrop-filter:blur(6px);
+    z-index:200;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    text-align:center;
+}
+
+#start h1{
+    font-size:80px;
+    color:#ff4fa0;
+    text-shadow:4px 4px white;
+    margin-bottom:20px;
+}
+
+#start p{
+    font-size:30px;
+    color:#5b3d4a;
+    margin-bottom:40px;
+    line-height:1.7;
+}
+
+.startBtn{
+    border:none;
+    border-radius:999px;
+    padding:22px 50px;
+    font-size:34px;
+    font-weight:bold;
+    color:white;
+    background:linear-gradient(45deg,#ff77b7,#ffb347);
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.startBtn:hover{
+    transform:scale(1.08);
+}
+
+/* メッセージ */
+#message{
+    position:absolute;
+    width:100%;
+    top:33%;
+    text-align:center;
+    font-size:75px;
+    font-weight:bold;
+    color:#ff4fa0;
+    display:none;
+    z-index:300;
+    text-shadow:4px 4px white;
+}
+
+/* 操作ボタン */
+#controls{
+    position:absolute;
+    width:100%;
+    bottom:20px;
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    z-index:100;
+}
+
+.ctrl{
+    width:85px;
+    height:85px;
+    border:none;
+    border-radius:25px;
+    background:white;
+    font-size:38px;
+    box-shadow:0 8px 15px rgba(0,0,0,0.15);
+}
+
+.ctrl:active{
+    transform:scale(0.92);
+}
+
+/* ハート */
+.heart{
+    position:absolute;
+    font-size:35px;
+    animation:pop 0.8s forwards;
+    pointer-events:none;
+}
+
+@keyframes pop{
+    from{
+        opacity:1;
+        transform:translateY(0) scale(1);
+    }
+    to{
+        opacity:0;
+        transform:translateY(-40px) scale(1.8);
+    }
+}
+
+</style>
+</head>
+<body>
+
+<div id="game">
+
+    <div class="cloud" style="top:40px;">☁️</div>
+    <div class="cloud" style="top:130px; animation-delay:5s;">☁️</div>
+    <div class="cloud" style="top:220px; animation-delay:10s;">☁️</div>
+
+    <div id="ui">
+        ⏰ <span id="timer">0.0</span> 秒<br>
+        🦴 <span id="bones">0</span>/7<br>
+        💖 <span id="life">3</span>
+    </div>
+
+    <div id="message"></div>
+
+    <div id="dog">🐕</div>
+
+    <div id="house">🏡</div>
+
+    <div id="start">
+        <h1>🐾 わんこダッシュ！ 🐾</h1>
+
+        <p>
+            骨を集めて、<br>
+            いそいでおうちへ帰ろう！<br><br>
+
+            ネコにぶつかるとタイムロス！
+        </p>
+
+        <button class="startBtn" onclick="startGame()">
+            スタート！
+        </button>
+    </div>
+
+</div>
+
+<div id="controls">
+    <button class="ctrl" onclick="move(0,-30)">⬆️</button>
+</div>
+
+<div id="controls" style="bottom:115px;">
+    <button class="ctrl" onclick="move(-30,0)">⬅️</button>
+    <button class="ctrl" onclick="move(30,0)">➡️</button>
+</div>
+
+<div id="controls" style="bottom:210px;">
+    <button class="ctrl" onclick="move(0,30)">⬇️</button>
+</div>
+
+<script>
+
+const game = document.getElementById("game");
+const dog = document.getElementById("dog");
+
+let x = 50;
+let y = 320;
+
+let bones = 0;
+let life = 3;
+
+let started = false;
+let time = 0;
+let timerInterval;
+
+dog.style.left = x + "px";
+dog.style.top = y + "px";
+
+/* 骨生成 */
+for(let i=0;i<7;i++){
+
+    const bone = document.createElement("div");
+
+    bone.className = "bone";
+    bone.innerHTML = "🦴";
+
+    bone.style.left =
+    Math.random()*(window.innerWidth-250)+"px";
+
+    bone.style.top =
+    Math.random()*(window.innerHeight-250)+"px";
+
+    game.appendChild(bone);
+}
+
+/* ネコ生成 */
+for(let i=0;i<5;i++){
+
+    const enemy = document.createElement("div");
+
+    enemy.className = "enemy";
+    enemy.innerHTML = "🐈";
+
+    enemy.style.left =
+    200+Math.random()*(window.innerWidth-400)+"px";
+
+    enemy.style.top =
+    Math.random()*(window.innerHeight-250)+"px";
+
+    game.appendChild(enemy);
+}
+
+function startGame(){
+
+    started = true;
+
+    document.getElementById("start").style.display="none";
+
+    timerInterval = setInterval(()=>{
+
+        time += 0.1;
+
+        document.getElementById("timer")
+        .textContent = time.toFixed(1);
+
+    },100);
+}
+
+function move(dx,dy){
+
+    if(!started) return;
+
+    x += dx;
+    y += dy;
+
+    x = Math.max(0,
+        Math.min(window.innerWidth-80,x));
+
+    y = Math.max(0,
+        Math.min(window.innerHeight-80,y));
+
+    dog.style.left = x+"px";
+    dog.style.top = y+"px";
+
+    dog.style.transform = "scale(1.08)";
+
+    setTimeout(()=>{
+        dog.style.transform = "scale(1)";
+    },80);
+
+    checkBones();
+    checkEnemies();
+    checkGoal();
+}
+
+document.addEventListener("keydown",e=>{
+
+    if(e.key==="ArrowUp") move(0,-30);
+    if(e.key==="ArrowDown") move(0,30);
+    if(e.key==="ArrowLeft") move(-30,0);
+    if(e.key==="ArrowRight") move(30,0);
+
+});
+
+function checkBones(){
+
+    document.querySelectorAll(".bone").forEach(bone=>{
+
+        const bx = parseInt(bone.style.left);
+        const by = parseInt(bone.style.top);
+
+        if(Math.abs(x-bx)<50 &&
+           Math.abs(y-by)<50){
+
+            bone.remove();
+
+            bones++;
+
+            document.getElementById("bones")
+            .textContent = bones;
+
+            createHeart();
+        }
+    });
+}
+
+function createHeart(){
+
+    const heart = document.createElement("div");
+
+    heart.className = "heart";
+    heart.innerHTML = "💖";
+
+    heart.style.left = (x+20)+"px";
+    heart.style.top = (y-10)+"px";
+
+    game.appendChild(heart);
+
+    setTimeout(()=>{
+        heart.remove();
+    },800);
+}
+
+function checkEnemies(){
+
+    document.querySelectorAll(".enemy").forEach(enemy=>{
+
+        const ex = parseInt(enemy.style.left);
+        const ey = parseInt(enemy.style.top);
+
+        if(Math.abs(x-ex)<55 &&
+           Math.abs(y-ey)<55){
+
+            enemy.remove();
+
+            life--;
+
+            time += 3;
+
+            document.getElementById("life")
+            .textContent = life;
+
+            alert("🐈 わっ！ネコにぶつかった！ +3秒");
+
+            if(life<=0){
+
+                gameOver();
+            }
+        }
+    });
+}
+
+function checkGoal(){
+
+    const hx = window.innerWidth - 150;
+    const hy = window.innerHeight - 180;
+
+    if(
+        Math.abs(x-hx)<90 &&
+        Math.abs(y-hy)<90 &&
+        bones >= 7
+    ){
+
+        clearGame();
+    }
+}
+
+function clearGame(){
+
+    clearInterval(timerInterval);
+
+    const msg = document.getElementById("message");
+
+    msg.innerHTML =
+    "🎉 おうちに帰れた！ 🎉<br>" +
+    time.toFixed(1) + " 秒！";
+
+    msg.style.display = "block";
+
+    started = false;
+}
+
+function gameOver(){
+
+    clearInterval(timerInterval);
+
+    const msg = document.getElementById("message");
+
+    msg.innerHTML =
+    "😭 つかれちゃった…";
+
+    msg.style.display = "block";
+
+    started = false;
+}
+
+</script>
+
+</body>
+</html>
